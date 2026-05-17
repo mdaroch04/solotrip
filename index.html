@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tirana → Milan | Route Planner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:#0d0f18;color:#ddd8cc}
+header{height:52px;display:flex;align-items:center;padding:0 16px;gap:16px;background:#0d0f18;border-bottom:1px solid #1e2130;flex-shrink:0;position:relative;z-index:1000}
+.ht{font-family:'Playfair Display',serif;font-size:16px;color:#f0ece4;letter-spacing:.06em;white-space:nowrap}
+.hm{font-size:11px;color:#555;white-space:nowrap}
+.pf{display:flex;gap:5px;margin-left:auto;flex-wrap:nowrap;overflow-x:auto}
+.pb{font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid #333;background:#13151f;color:#666;cursor:pointer;white-space:nowrap;transition:all .2s;letter-spacing:.04em}
+.pb:hover{border-color:#555;color:#999}
+.pb.active{color:#f0ece4}
+.ab{display:flex;height:calc(100vh - 52px)}
+#mw{flex:1;position:relative}
+#map{width:100%;height:100%}
+.leaflet-tile-pane{filter:brightness(.65) saturate(.5) hue-rotate(10deg)}
+.leaflet-control-zoom{border:1px solid #2a2d3e!important}
+.leaflet-control-zoom a{background:#13151f!important;color:#888!important;border-color:#2a2d3e!important}
+.leaflet-control-zoom a:hover{background:#1e2130!important;color:#ccc!important}
+.mk{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s;font-family:'DM Sans',sans-serif;position:relative;user-select:none}
+.mk:hover{transform:scale(1.18);box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.mk.active{transform:scale(1.25);border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.6)}
+.mkd{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;border:1.5px solid #0d0f18}
+#panel{width:370px;min-width:370px;background:#10121a;border-left:1px solid #1e2130;overflow-y:auto;overflow-x:hidden}
+#panel::-webkit-scrollbar{width:4px}
+#panel::-webkit-scrollbar-track{background:#10121a}
+#panel::-webkit-scrollbar-thumb{background:#2a2d3e;border-radius:2px}
+.es{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px;text-align:center}
+.ei{font-size:44px;margin-bottom:16px;opacity:.5}
+.et{font-size:13px;color:#444;line-height:1.7}
+.gw{position:relative}
+.miw{width:100%;height:240px;position:relative;background:#1a1d2a;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.miw img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
+.mph{font-size:56px;opacity:.25;position:absolute}
+.mlt{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);color:#e8e4dc;font-size:10px;font-weight:500;padding:4px 9px;border-radius:4px;letter-spacing:.06em;pointer-events:none;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mlo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,15,24,.55);font-size:11px;color:#555;letter-spacing:.08em;z-index:2}
+.ts{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:3px;background:#0d0f18;min-height:71px}
+.th{height:65px;cursor:pointer;position:relative;overflow:hidden;background:#1a1d2a;transition:opacity .15s}
+.th:hover{opacity:.82}
+.th.at{outline:2px solid #fff;outline-offset:-2px}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.tsk{width:100%;height:100%;background:linear-gradient(90deg,#1a1d2a 25%,#22263a 50%,#1a1d2a 75%);background-size:200% 100%;animation:sh 1.4s infinite}
+.tem{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.35}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.cb{padding:14px 16px 24px}
+.ptag{display:inline-block;font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;margin-bottom:10px}
+.sr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.sn{font-family:'Playfair Display',serif;font-size:21px;line-height:1.2;color:#f0ece4}
+.np{font-size:11px;font-weight:500;color:#777;background:#1a1d2a;padding:4px 10px;border-radius:20px;white-space:nowrap;margin-top:5px}
+.sd{font-size:12px;color:#5a7fc4;font-weight:500;margin:5px 0 2px;letter-spacing:.03em}
+.sc{font-size:11px;color:#444;margin-bottom:14px}
+.pb2{border-radius:6px;padding:10px 12px;margin-bottom:16px;font-size:12px;line-height:1.55}
+.pg{background:rgba(74,160,100,.1);border:1px solid rgba(74,160,100,.25)}
+.pw{background:rgba(220,170,70,.1);border:1px solid rgba(220,170,70,.25)}
+.pb3{background:rgba(200,80,80,.1);border:1px solid rgba(200,80,80,.25)}
+.ps{background:rgba(150,80,200,.1);border:1px solid rgba(150,80,200,.25)}
+.pl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.pg .pl{color:#4aa064}.pw .pl{color:#dcaa46}.pb3 .pl{color:#c85050}.ps .pl{color:#9650c8}
+.pt{color:#888}
+.at2{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#3a3d50;margin-bottom:12px}
+.ar{display:flex;gap:10px;margin-bottom:13px;align-items:flex-start}
+.an{font-family:'Playfair Display',serif;font-size:20px;color:#252838;line-height:1;min-width:18px}
+.aname{font-size:12px;font-weight:500;color:#ccc8c0;margin-bottom:3px}
+.adesc{font-size:11px;color:#525566;line-height:1.5}
+.lg{position:absolute;bottom:12px;left:12px;background:rgba(13,15,24,.92);border:1px solid #1e2130;border-radius:8px;padding:10px 14px;z-index:999;font-size:10px}
+.lgt{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#444;margin-bottom:7px}
+.lgr{display:flex;align-items:center;gap:6px;color:#555;margin-bottom:4px}
+.lgd{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.lgr:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="ht">Tirana → Milan</div><div class="hm">June 16 – August 1, 2026 &nbsp;·&nbsp; 47 Days &nbsp;·&nbsp; 25 Stops</div></div>
+  <div class="pf">
+    <button class="pb active" data-phase="0">All</button>
+    <button class="pb" data-phase="1">🇦🇱 Albania</button>
+    <button class="pb" data-phase="2">🇲🇰🇽🇰 N.Mac+Kosovo</button>
+    <button class="pb" data-phase="3">🇲🇪 Montenegro</button>
+    <button class="pb" data-phase="4">🇧🇦 Bosnia</button>
+    <button class="pb" data-phase="5">🇭🇷 Croatia</button>
+    <button class="pb" data-phase="6">🇮🇹 Italy</button>
+  </div>
+</header>
+<div class="ab">
+  <div id="mw">
+    <div id="map"></div>
+    <div class="lg">
+      <div class="lgt">Pacing Verdict</div>
+      <div class="lgr"><div class="lgd" style="background:#4aa064"></div>About right</div>
+      <div class="lgr"><div class="lgd" style="background:#dcaa46"></div>Needs adjustment</div>
+      <div class="lgr"><div class="lgd" style="background:#c85050"></div>Too short / Rushed</div>
+      <div class="lgr"><div class="lgd" style="background:#9650c8"></div>Consider skipping</div>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="es"><div class="ei">🗺️</div><div class="et">Click any numbered stop on the map to see a photo gallery, activities, and pacing advice.</div></div>
+  </div>
+</div>
+<script>
+const PC={1:'#e8916a',2:'#9b6fbf',3:'#5b8f5e',4:'#c4783a',5:'#4a90c4',6:'#d4565a'};
+const PN={1:'🇦🇱 Albania',2:'🇲🇰🇽🇰 N.Mac + Kosovo',3:'🇲🇪 Montenegro',4:'🇧🇦 Bosnia',5:'🇭🇷 Croatia',6:'🇮🇹 Italy'};
+const PD={good:'#4aa064',warn:'#dcaa46',bad:'#c85050',skip:'#9650c8'};
+const PCL={good:'pg',warn:'pw',bad:'pb3',skip:'ps'};
+const PI={good:'✅',warn:'⚠️',bad:'🔴',skip:'⛔'};
+
+// Single Wikipedia page per stop — media-list API returns ALL images on that page
+const STOPS=[
+{id:'tirana',name:'Tirana',country:'Albania',nights:1,phase:1,dates:'Jun 16',lat:41.3275,lng:19.8189,emoji:'🏙️',pacing:'good',pl:'About right',verdict:"Transit anchor only. One night is enough to see the centre.",wiki:'Tirana',acts:[{n:"Bunk'Art 2 Museum",d:"Cold War bunker gallery · €5 · 2h · Any time (underground, cool)"},{n:"Skanderbeg Square",d:"Albania's national centrepiece · Free · 1h · Late afternoon golden light"},{n:"House of Leaves",d:"Secret Surveillance Museum · €5 · 1h · Perfect midday heat escape"}]},
+{id:'berat',name:'Berat',country:'Albania',nights:2,phase:1,dates:'Jun 17–18',lat:40.7058,lng:19.9522,emoji:'🏰',pacing:'good',pl:'About right',verdict:'2 nights lets you see the castle in two lights and do an Osum Canyon day.',wiki:'Berat',acts:[{n:"Berat Castle (Kalaja)",d:"Living village inside a 13th-c. fortress · €3 · 3–4h · 9 AM then return at sunset free"},{n:"Gorica Hill Viewpoint",d:"Iconic 'thousand windows' at golden hour · Free · 1h · Sunset"},{n:"Osum Canyon Day Trip",d:"Canyon hiking + swimming holes · €30 tour · Full day · Morning"}]},
+{id:'permet',name:'Përmet / Bënja',country:'Albania',nights:1,phase:1,dates:'Jun 19',lat:40.2347,lng:20.3519,emoji:'♨️',pacing:'good',pl:'About right (tight arrival)',verdict:'Afternoon arrival means only the baths are feasible that day — that is genuinely enough.',wiki:'Përmet',acts:[{n:"Bënja Thermal Baths",d:"6 sulphur pools under an Ottoman bridge · Free · 2–3h · Late afternoon"},{n:"Langarica Canyon Walk",d:"Upstream from baths to quieter hidden pools · Free · 1–2h · Pair with baths"},{n:"Town Evening + Guri i Qytetit",d:"Town square + local life · Free · 1h · After 17:00"}]},
+{id:'gjirokaster',name:'Gjirokastër',country:'Albania',nights:2,phase:1,dates:'Jun 20–21',lat:40.0758,lng:20.1389,emoji:'🏯',pacing:'good',pl:'About right',verdict:'2 nights is the textbook. 1 night gets the castle but skips Blue Eye — one of the best things in Albania.',wiki:'Gjirokastër',acts:[{n:"Gjirokastër Castle",d:"US jet + Cold War prison + Drino Valley panorama · €6 · 2–3h · 9 AM before tour buses"},{n:"Blue Eye Spring (Syri i Kaltër)",d:"One of Europe's most vivid springs · €0.50 + furgon · Half day · Early morning ONLY"},{n:"Skënduli House",d:"1700-built Ottoman house, family-guided · €3 · 45 min · Mid-day"}]},
+{id:'sarande',name:'Sarandë / Ksamil',country:'Albania',nights:2,phase:1,dates:'Jun 22–23',lat:39.8753,lng:20.0050,emoji:'🏖️',pacing:'good',pl:'About right — 2 nights max',verdict:'Already crowded in late June. 2 nights covers Butrint + beaches. Do not add a third.',wiki:'Sarandë',acts:[{n:"Butrint National Park (UNESCO)",d:"Greek-Roman-Venetian ruins · €10 · 3–4h · 8 AM before tour groups"},{n:"Ksamil Islands Swim / Kayak",d:"Paddle to the islets · Free swim / €10 kayak · 2–3h · Before 9 AM"},{n:"Lekursi Castle Sunset",d:"Hilltop Ionian panorama · Free (drink min.) · 1h · Sunset"}]},
+{id:'himare',name:'Himarë / Dhërmi / Borsh',country:'Albania',nights:3,phase:1,dates:'Jun 24–26',lat:40.1003,lng:19.7467,emoji:'⛵',pacing:'warn',pl:'Possibly extend — this is the right place for more south Albania',verdict:"You flagged wanting more south Albania time. THIS is the right stop. 3 nights is great; 4 gives you everything. Commit to ONE base — Himarë is best value.",wiki:'Albanian Riviera',acts:[{n:"Gjipe Beach",d:"Hidden canyon cove by boat · €25–40 boat · Half day · Before 9 AM"},{n:"Boat Day from Himarë",d:"Hidden coves — Filikuri, Kakome Bay · €25–40 · Full day · Morning"},{n:"Himarë Kastro Village",d:"Half-abandoned hilltop castle village · Free · 2h · Evening"}]},
+{id:'korce',name:'Korçë',country:'Albania',nights:1,phase:1,dates:'Jun 27',lat:40.6186,lng:20.7808,emoji:'🚫',pacing:'skip',pl:'Skip — you already said this',verdict:"You said it and you're right. Weakest stop on the itinerary. Route Sarandë → Pogradec → Ohrid in one long day and cut Korçë entirely.",wiki:'Korçë',acts:[{n:"Old Bazaar (Pazari i Vjetër)",d:"Best-preserved bazaar in Albania · Free · 2h · Evening"},{n:"National Museum of Medieval Art",d:"7,000+ Byzantine icons · €2 · 1h · Mid-day"},{n:"Birra Korça Brewery",d:"Albania's national beer since 1928 · €5–10 · 1h · Only real reason to come"}]},
+{id:'ohrid',name:'Lake Ohrid',country:'N. Macedonia',nights:2,phase:2,dates:'Jun 28–29',lat:41.1231,lng:20.8016,emoji:'⛪',pacing:'warn',pl:'Standard 2n — you feel it may be long',verdict:"Day 1 = old town + Kaneo church. Day 2 = St. Naum boat trip south. If St. Naum doesn't excite you, 1 night is fine.",wiki:'Ohrid',acts:[{n:"Church of Sv. Jovan Kaneo",d:"Clifftop church over the lake · €1.60 · 1h · 6–7 AM — empty and misty"},{n:"St. Naum Monastery Boat Trip",d:"30km south, peacocks + spring swimming · €1.60 + €15 boat · Half day"},{n:"Samuel's Fortress + Ancient Theatre",d:"Hilltop fortress, lake panoramas · €2 · 1.5h · Late afternoon"}]},
+{id:'prizren',name:'Prizren',country:'Kosovo',nights:1,phase:2,dates:'Jun 30',lat:42.2139,lng:20.7397,emoji:'🕌',pacing:'warn',pl:'Tight — 1 night forces a triage',verdict:'1 night covers the core sights. 2 nights would unlock a Šar Mountains day hike. Most solo backpackers find 1 night sufficient.',wiki:'Prizren',acts:[{n:"Prizren Fortress (Kalaja)",d:"Best view in Kosovo · Free · 1.5h · Sunset ONLY — climb brutal in July heat"},{n:"Sinan Pasha Mosque + Stone Bridge",d:"1615 Ottoman mosque + Shadërvan square · Free · 1h · Late afternoon"},{n:"Our Lady of Ljeviš (UNESCO)",d:"Church burned in 2004 riots, KFOR-guarded · Free · 20 min"}]},
+{id:'peja',name:'Peja / Rugova Canyon',country:'Kosovo',nights:2,phase:2,dates:'Jul 1–2',lat:42.6597,lng:20.2894,emoji:'🧗',pacing:'good',pl:'About right',verdict:'2 nights = 1 day town + Patriarchate, 1 day Via Ferrata or alpine lakes. Both earn their slot.',wiki:'Peja',acts:[{n:"Via Ferrata Marimangat",d:"1km horizontal route + 40m Tibetan bridge · €30–40 guided · 3–4h · Morning"},{n:"Patriarchate of Peja (UNESCO)",d:"13th–14th c. frescoes, KFOR checkpoint · Free · 1.5h · Bring passport"},{n:"Liqenat Lakes Hike",d:"Glacial alpine lakes on Peaks of the Balkans trail · Free · 4–6h · Early morning"}]},
+{id:'grebaje',name:'Grebaje Valley / Gusinje',country:'Montenegro',nights:3,phase:3,dates:'Jul 3–5',lat:42.5567,lng:19.8367,emoji:'🏔️',pacing:'good',pl:'About right — worth every painful hour to get here',verdict:'The most untouched alpine valley in the Balkans. 3 nights is needed — transit eats all of day 1.',wiki:'Prokletije',acts:[{n:"Three Peaks Hike (Volušnica → Talijanka)",d:"Karanfili spires + border ridge · €3 park · 5–7h · Dawn 5:30 AM"},{n:"Ali Pasha's Springs",d:"10 turquoise spring vents outside Gusinje · Free · 1h · Late afternoon"},{n:"Grlja Waterfall + Ropojana Valley",d:"Peaks of the Balkans trail sections · Free · Half day · Morning"}]},
+{id:'zabljak',name:'Žabljak / Durmitor',country:'Montenegro',nights:3,phase:3,dates:'Jul 6–8',lat:43.1553,lng:19.1222,emoji:'🦅',pacing:'good',pl:'About right',verdict:'Black Lake on arrival, Bobotov Kuk summit day 2, Tara Canyon rafting day 3. All three earn their slot.',wiki:'Durmitor',acts:[{n:"Bobotov Kuk Summit (2,523m)",d:"Montenegro's highest accessible peak · €5 park · 6–8h · Dawn start, taxi to Sedlo"},{n:"Tara River Rafting",d:"Europe's deepest canyon, grade II–III · €45–60 · Half day · Morning"},{n:"Black Lake Loop (6km)",d:"Glacial lake at 6:30 AM — empty, mirror-glass · €5 park · 2–3h · Early morning"}]},
+{id:'virpazar',name:'Virpazar / Lake Skadar',country:'Montenegro',nights:1,phase:3,dates:'Jul 9',lat:42.2428,lng:19.0936,emoji:'🦢',pacing:'warn',pl:'Half-day is enough — give the night to Kotor',verdict:'Arrive 9 AM, sunrise boat at 10, lunch, bus to Kotor by 3 PM — gives Kotor the 2nd night it badly needs.',wiki:'Lake Skadar',acts:[{n:"Lake Skadar Sunrise Boat Tour",d:"Pelicans, water lilies, monasteries · €15–25 · 2h · Sunrise or sunset ONLY"},{n:"Godinje Village Wine Tasting",d:"Hilltop wine village, free Vranac tastings · Free · 2h · Afternoon"},{n:"Kayak on the Lake",d:"Self-guided through water lily channels · €10/hr · 2h · Morning"}]},
+{id:'kotor',name:'Kotor',country:'Montenegro',nights:1,phase:3,dates:'Jul 10',lat:42.4247,lng:18.7712,emoji:'🏰',pacing:'bad',pl:'Rushed — really needs 2 nights',verdict:'City walls + Perast alone fills 1.5 days. Steal the night from Virpazar by doing Lake Skadar as a half-day stop only.',wiki:'Kotor',acts:[{n:"City Walls to St. John's Fortress (1,350 steps)",d:"Venetian fortifications + bay panorama · €15 · 2h · 5:30 AM START — brutal heat by 9 AM"},{n:"Perast + Our Lady of the Rocks",d:"17th-c. Baroque church on a man-made island · Bus €1.20 + boat €7 · Half day"},{n:"Old Town Evening Walk",d:"Venetian squares, cats · Free · 2h · After 8 PM when cruise ships leave"}]},
+{id:'mostar',name:'Mostar',country:'Bosnia',nights:1,phase:4,dates:'Jul 11',lat:43.3436,lng:17.8081,emoji:'🌉',pacing:'good',pl:'About right',verdict:'Arrive late afternoon, bridge at dusk, next morning before day-trippers arrive at 10. 1 night is correct.',wiki:'Mostar',acts:[{n:"Stari Most at Sunrise",d:"16th-c. Ottoman bridge · Free · 30 min · Sunrise — packed from 10 AM"},{n:"Koski Mehmed Mosque + Minaret",d:"Only angle to photograph down onto the bridge · €5 · 30 min"},{n:"Museum of War and Genocide 1992–95",d:"Essential context for the city · €10 · 1h · Any time"}]},
+{id:'sarajevo',name:'Sarajevo',country:'Bosnia',nights:2,phase:4,dates:'Jul 12–13',lat:43.8563,lng:18.4131,emoji:'🕊️',pacing:'bad',pl:'Too short — needs 3 nights',verdict:'Lukomir day trip eats a full day, leaving only half a day for Tunnel of Hope + Baščaršija + Siege Tour. Steal a night from Plitvice or Korçë.',wiki:'Sarajevo',acts:[{n:"Lukomir Highland Village Day Trip",d:"Bosnia's highest inhabited village · €70–110 · Full day · Book 3–5 days ahead"},{n:"Tunnel of Hope Museum",d:"800m tunnel that supplied besieged Sarajevo · €5 · 1.5h · Morning"},{n:"Olympic Bobsled Track (Mt. Trebević)",d:"Abandoned 1984 Olympics + graffiti art · Free + cable car €20 · 2h"}]},
+{id:'plitvice',name:'Plitvice Lakes',country:'Croatia',nights:2,phase:5,dates:'Jul 14–15',lat:44.8654,lng:15.5820,emoji:'💧',pacing:'warn',pl:'Generous — 1 night is enough',verdict:'Plitvice rewards ONE long day (8+ hours), not two half-days. Cut to 1 night → give that night to Sarajevo.',wiki:'Plitvice Lakes National Park',acts:[{n:"Route C/H Full Loop",d:"Upper + Lower Lakes + Veliki Slap · €40 · 6–8h · 7 AM — book 3+ weeks ahead at np-plitvicka-jezera.hr"},{n:"Upper Lakes Boardwalk at 7 AM",d:"Mist on travertine pools, no crowds · Included · 40 min · Opening hour only"},{n:"Evening Route E (Upper Lakes)",d:"After 4 PM when day-trippers leave · Included · 2h · Better light"}]},
+{id:'sibenik',name:'Šibenik',country:'Croatia',nights:1,phase:5,dates:'Jul 16',lat:43.7350,lng:15.8952,emoji:'⛪',pacing:'good',pl:'About right',verdict:'The UNESCO cathedral is genuinely world-class. More architecturally distinctive than anywhere else on the Croatian coast.',wiki:'Šibenik',acts:[{n:"St. James Cathedral (UNESCO)",d:"15th-c., 71 sculpted faces, no mortar used · €5–7 · 1h · Morning before tour buses"},{n:"Fortress of St. Michael at Sunset",d:"Open-air concert venue, harbour views · €8 · 1h · Sunset"},{n:"Barone Fortress + AR Experience",d:"Less visited, augmented reality overlay · €5 · 1h · Afternoon"}]},
+{id:'zadar',name:'Zadar',country:'Croatia',nights:2,phase:5,dates:'Jul 17–18',lat:44.1194,lng:15.2314,emoji:'🌊',pacing:'good',pl:'About right',verdict:'Sea Organ on arrival evening, full day 2, relaxed eve before the 10:30 AM Ryanair flight Jul 19.',wiki:'Zadar',acts:[{n:"Sea Organ + Sun Salutation at Sunset",d:"World's only sea-powered instrument · Free · 1h · Sunset"},{n:"St. Donatus + Roman Forum",d:"9th-c. pre-Romanesque rotunda · €5 · 1h · Late afternoon"},{n:"Kornati Islands Boat Day",d:"140 islands + Telašćica Nature Park · €60–85 · Full day · Book 2–3 days ahead"}]},
+{id:'bari',name:'Bari',country:'Italy',nights:1,phase:6,dates:'Jul 19',lat:41.1171,lng:16.8719,emoji:'🫒',pacing:'good',pl:'About right',verdict:'1 night is correct. Bari Vecchia is compact but beautiful. The real Italian depth comes in Matera.',wiki:'Bari',acts:[{n:"Basilica di San Nicola",d:"Relics of the real Santa Claus — stolen from Turkey 1087 · Free · 1h · Late afternoon"},{n:"Strada delle Orecchiette",d:"Watch nonnas handmake pasta on doorsteps · Free · 30 min · Morning ~10 AM"},{n:"Fish Market at Molo San Nicola",d:"Fishermen selling off the boats · Free · 30 min · Early morning"}]},
+{id:'matera',name:'Matera',country:'Italy',nights:2,phase:6,dates:'Jul 20–21',lat:40.6664,lng:16.6043,emoji:'🪨',pacing:'good',pl:'About right',verdict:'2 nights is the sweet spot. Sassi at golden hour day 1, Murgia plateau + rock churches morning day 2.',wiki:'Matera',acts:[{n:"Sassi Guided Walking Tour",d:"Cave dwellings + rupestrian churches · €20–25 · 2.5h · 7:30 AM start — brutal heat by 11"},{n:"Murgia Plateau Hike + Tibetan Bridge",d:"Cross the Gravina ravine, frescoed cave churches · Free · 2–3h · Early morning"},{n:"Cripta del Peccato Originale",d:"Oldest frescoes in Southern Italy · Guided only · Book at cryptdelpeccatooriginale.it"}]},
+{id:'polignano',name:'Polignano a Mare',country:'Italy',nights:1,phase:6,dates:'Jul 22',lat:40.9968,lng:17.2242,emoji:'🌊',pacing:'warn',pl:'Tight with Alberobello day trip',verdict:'Alberobello round-trip is 4h of transit. Better: stop there on the Matera → Polignano transit and store luggage at the FSE station.',wiki:'Polignano a Mare',acts:[{n:"Lama Monachile Cove + Belvedere",d:"Old town 20m above the Adriatic · Free · 2h · Before 9 AM or evening"},{n:"Alberobello Day Trip (FSE train)",d:"UNESCO trulli district · €3 each way · 2–3h · Do on transit day"},{n:"Cliff Jumping at Cala Paura",d:"Local swimming spot below old town · Free · Late afternoon"}]},
+{id:'naples',name:'Naples',country:'Italy',nights:2,phase:6,dates:'Jul 23–24',lat:40.8518,lng:14.2681,emoji:'🏛️',pacing:'bad',pl:'Too short — Pompeii alone eats a full day',verdict:'Day 1 is gone to Pompeii. Day 2 covers Cappella Sansevero + MANN + Underground — possible but zero buffer. A 3rd night unlocks Herculaneum.',wiki:'Naples',acts:[{n:"Pompeii Day Trip (Circumvesuviana)",d:"Capped at 20,000/day since 2024 · €20 · Full day · Book 2–4 weeks ahead on vivaticket.it"},{n:"Cappella Sansevero — Veiled Christ",d:"Most extraordinary marble sculpture ever carved · €10 · 45 min · SELL OUT — book at museosansevero.it"},{n:"MANN Archaeology Museum",d:"World's finest Roman collection from Pompeii · €22 · 2–3h · Mid-day (air conditioned)"}]},
+{id:'procida',name:'Procida',country:'Italy',nights:1,phase:6,dates:'Jul 25',lat:40.7628,lng:14.0019,emoji:'🎨',pacing:'good',pl:'About right — 1 night is the sweet spot',verdict:"Overnight gives you sunrise on Corricella + sunset at Terra Murata. Day-trippers swarm 11–17. Half Capri's price, twice the authenticity.",wiki:'Procida',acts:[{n:"Marina Corricella at Sunrise",d:"Pastel fishing village from Il Postino · Free · 2h · 6–8 AM before any boat arrives"},{n:"Terra Murata + Abbazia di San Michele",d:"Hilltop fortress + 11th-c. abbey · €3 · 2h · Late afternoon"},{n:"Spiaggia Pozzo Vecchio ('Il Postino Beach')",d:"The actual film location · Free · Half day · Morning for calm water"}]},
+{id:'rome',name:'Rome',country:'Italy',nights:4,phase:6,dates:'Jul 26–29',lat:41.9028,lng:12.4964,emoji:'🏛️',pacing:'good',pl:'About right',verdict:'4 nights = Colosseum Day 1, Vatican Day 2, Borghese + Trastevere Day 3, Pantheon + Caravaggio churches Day 4. Heat is the main challenge.',wiki:'Rome',acts:[{n:"Colosseum + Forum + Palatine Hill",d:"Book exactly 30 days ahead at ticketing.colosseo.it · €20 · Full morning · 8:30 AM"},{n:"Vatican Museums + Sistine Chapel",d:"Book Friday Night Opening for coolest slot · €25 · 3–4h · Book 60 days ahead at museivaticani.va"},{n:"Galleria Borghese",d:"No walk-ins — mandatory booking · €18 · 2h · Check borghese.beniculturali.it daily from 30 days out"}]},
+{id:'milan',name:'Milan',country:'Italy',nights:3,phase:6,dates:'Jul 30–Aug 1',lat:45.4642,lng:9.1900,emoji:'🎨',pacing:'good',pl:'About right',verdict:'3 nights gives you Last Supper + Duomo + Brera + buffer before friends arrive August 2.',wiki:'Milan',acts:[{n:"The Last Supper (Cenacolo Vinciano)",d:"CRITICAL: tickets release quarterly at noon Rome time · €15 · 15-min slot · Set calendar alert for mid-June 2026"},{n:"Duomo + Rooftop",d:"Cathedral climb, Lombard plain views · €26 combo · 2h · 9 AM opening"},{n:"Pinacoteca di Brera",d:"Mantegna's Dead Christ, Raphael, Piero della Francesca · €15 · 2h · Mid-day (AC)"}]}
+];
+
+const map=L.map('map',{zoomControl:false}).setView([42.0,19.0],6);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(map);
+L.polyline(STOPS.map(s=>[s.lat,s.lng]),{color:'rgba(255,255,255,.12)',weight:2,dashArray:'5,9'}).addTo(map);
+
+let activeEl=null,curId=null,galImgs=[],galActive=0;
+
+STOPS.forEach((stop,idx)=>{
+  const ic=L.divIcon({className:'',html:`<div class="mk" id="mk-${stop.id}" style="background:${PC[stop.phase]}">${idx+1}<div class="mkd" style="background:${PD[stop.pacing]}"></div></div>`,iconSize:[26,26],iconAnchor:[13,13]});
+  L.marker([stop.lat,stop.lng],{icon:ic}).addTo(map).on('click',()=>openStop(stop));
+});
+
+// Clean up Wikimedia filename to a readable label
+function cleanLabel(filename){
+  let s = filename
+    .replace(/^File:/i,'')
+    .replace(/\.(jpg|jpeg|png|tif|tiff|gif|webp)$/i,'')
+    .replace(/_/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+  // Trim trailing standalone numbers
+  s = s.replace(/\s+\d{1,4}$/,'');
+  // Trim leading "XX " prefixes
+  s = s.replace(/^\d{1,4}\s*[-–]\s*/,'');
+  // Truncate
+  if(s.length>55) s = s.substring(0,52)+'…';
+  return s;
+}
+
+// Fetch ALL images from a single Wikipedia page using media-list REST API
+async function fetchPageMedia(title){
+  try{
+    const r=await fetch(`https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(title)}`);
+    if(!r.ok) return [];
+    const d=await r.json();
+    if(!d.items) return [];
+    
+    return d.items
+      .filter(it=>it.type==='image' && it.showInGallery!==false)
+      .filter(it=>{
+        const w=it.original?.width||0;
+        const h=it.original?.height||0;
+        // Skip tiny images, very tall aspect ratios (portraits/diagrams)
+        if(w<400||h<300) return false;
+        const ratio=w/h;
+        if(ratio<0.8||ratio>3) return false;
+        return true;
+      })
+      .filter(it=>{
+        const t=(it.titles?.canonical||'').toLowerCase();
+        // Skip flags, coats of arms, maps, logos, SVGs (often diagrams)
+        if(t.includes('.svg')) return false;
+        if(t.includes('flag_')) return false;
+        if(t.includes('coat_of_arms')) return false;
+        if(t.includes('coa_')) return false;
+        if(t.includes('logo')) return false;
+        if(t.includes('map_of')||t.includes('locator')) return false;
+        if(t.includes('blason')) return false;
+        return true;
+      })
+      .slice(0,5)
+      .map(it=>{
+        const filename=it.titles.canonical.replace(/^File:/,'');
+        const url=`https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=900`;
+        const label=cleanLabel(filename);
+        return {url,label};
+      });
+  }catch(e){return [];}
+}
+
+function setGalActive(idx){
+  galActive=idx;
+  const mi=document.getElementById('gal-main-img');
+  const ml=document.getElementById('gal-main-label');
+  if(!mi||!ml)return;
+  const item=galImgs[idx];
+  if(item&&item.url){
+    mi.style.opacity='0';
+    mi.src=item.url;
+    mi.style.display='block';
+    mi.onload=()=>{mi.style.opacity='1';};
+    ml.textContent=item.label;
+  }
+  document.querySelectorAll('.th').forEach((t,i)=>t.classList.toggle('at',i===idx));
+}
+
+function populateGallery(stopId,emoji,images){
+  if(curId!==stopId) return;
+  galImgs=images;
+  
+  const strip=document.getElementById('thumb-strip');
+  if(!strip)return;
+  
+  // Show 5 slots — use real images where available, emoji placeholders otherwise
+  let html='';
+  for(let i=0;i<5;i++){
+    const img=images[i];
+    if(img){
+      html+=`<div class="th" id="th-${i}" onclick="setGalActive(${i})"><img src="${img.url}" alt="${img.label}" loading="lazy"></div>`;
+    }else{
+      html+=`<div class="th"><div class="tem">${emoji}</div></div>`;
+    }
+  }
+  strip.innerHTML=html;
+  
+  // Hide loading overlay and placeholder; show first image
+  const ov=document.getElementById('gal-ov');
+  if(ov)ov.style.display='none';
+  const ph=document.getElementById('gal-ph');
+  if(ph)ph.style.display='none';
+  
+  if(images.length>0){
+    setGalActive(0);
+  }
+}
+
+function openStop(stop){
+  curId=stop.id;galImgs=[];galActive=0;
+  if(activeEl)activeEl.classList.remove('active');
+  const el=document.getElementById('mk-'+stop.id);
+  if(el){el.classList.add('active');activeEl=el;}
+  map.panTo([stop.lat,stop.lng],{animate:true,duration:.4});
+
+  // Render skeleton thumbs (5 shimmer placeholders)
+  let skeletonHtml='';
+  for(let i=0;i<5;i++) skeletonHtml+=`<div class="th"><div class="tsk"></div></div>`;
+
+  document.getElementById('panel').innerHTML=`<div>
+    <div class="gw">
+      <div class="miw">
+        <div class="mph" id="gal-ph">${stop.emoji}</div>
+        <img id="gal-main-img" src="" alt="${stop.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;opacity:0;transition:opacity .3s">
+        <div class="mlt" id="gal-main-label"></div>
+        <div class="mlo" id="gal-ov">Loading photos…</div>
+      </div>
+      <div class="ts" id="thumb-strip">${skeletonHtml}</div>
+    </div>
+    <div class="cb">
+      <div class="ptag" style="background:${PC[stop.phase]}18;color:${PC[stop.phase]}">${PN[stop.phase]}</div>
+      <div class="sr">
+        <div class="sn">${stop.name}</div>
+        <div class="np">🌙 ${stop.nights}n</div>
+      </div>
+      <div class="sd">📅 ${stop.dates}</div>
+      <div class="sc">${stop.country}</div>
+      <div class="pb2 ${PCL[stop.pacing]}">
+        <div class="pl">${PI[stop.pacing]} ${stop.pl}</div>
+        <div class="pt">${stop.verdict}</div>
+      </div>
+      <div class="at2">Top Activities</div>
+      ${stop.acts.map((a,i)=>`<div class="ar"><div class="an">${i+1}</div><div><div class="aname">${a.n}</div><div class="adesc">${a.d}</div></div></div>`).join('')}
+    </div>
+  </div>`;
+
+  // Fetch all images from the Wikipedia page in one call
+  fetchPageMedia(stop.wiki).then(images=>{
+    populateGallery(stop.id,stop.emoji,images);
+  });
+}
+
+const BOUNDS={1:L.latLngBounds([[38.5,18.0],[42.8,21.8]]),2:L.latLngBounds([[41.0,19.5],[43.5,21.5]]),3:L.latLngBounds([[41.5,17.5],[43.8,20.5]]),4:L.latLngBounds([[42.8,16.5],[44.5,19.5]]),5:L.latLngBounds([[43.5,14.2],[45.5,16.5]]),6:L.latLngBounds([[39.5,8.0],[46.0,18.5]])};
+document.querySelectorAll('.pb').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.pb').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const ph=+btn.dataset.phase;
+    if(ph===0)map.setView([42.0,19.0],6);
+    else if(BOUNDS[ph])map.fitBounds(BOUNDS[ph],{padding:[50,50]});
+  });
+});
+</script>
+</body>
+</html>
